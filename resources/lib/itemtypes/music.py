@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 from logging import getLogger
+from typing import Optional, Tuple
 
 from .common import ItemBase
 from ..plex_api import API
@@ -9,6 +10,17 @@ from ..kodi_db import KodiMusicDB, KODIDB_LOCK
 from .. import plex_functions as PF, db, timing, app, variables as v
 
 LOG = getLogger('PLEX.music')
+
+
+def _album_dates(api: API) -> Tuple[str, str]:
+    """Return (date_added, date_modified) in Kodi timestamp format."""
+    date_added: str = api.date_created() or '2000-01-01 10:00:00'
+    updated_at: Optional[int] = api.updated_at()
+    date_modified: Optional[str] = (
+        timing.plex_date_to_kodi(updated_at)
+        if updated_at is not None else None
+    )
+    return date_added, date_modified or date_added
 
 
 class MusicMixin(object):
@@ -258,53 +270,69 @@ class Album(MusicMixin, ItemBase):
             if song.get('originalTitle') is not None:
                 compilation = 1
                 break
-        name = api.title()
+        name: str = api.title()
         # Not yet implemented by Plex, let's use unique last.fm or gracenote
-        musicBrainzId = None
-        genre = api.list_to_string(api.genres())
+        musicbrainz_id: Optional[str] = None
+        artist_name: Optional[str] = api.artist_name()
+        genre: str = api.list_to_string(api.genres())
+        premiere_date: Optional[str] = api.premiere_date()
+        last_scraped: str = timing.unix_date_to_kodi(self.last_sync)
+        date_added: str
+        date_modified: str
+        date_added, date_modified = _album_dates(api)
         if app.SYNC.artwork:
             artworks = api.artwork()
 
         # UPDATE THE ALBUM #####
         if update_item:
             LOG.info("UPDATE album plex_id: %s - Name: %s", plex_id, name)
-            self.kodidb.update_album(name,
-                                     musicBrainzId,
-                                     api.artist_name(),
-                                     genre,
-                                     api.premiere_date(),
-                                     # TODO: as soon as Plex supports the original
-                                     # release date (Kodi: strOrigReleaseDate)
-                                     api.premiere_date(),
-                                     compilation,
-                                     api.plot(),
-                                     api.list_to_string(api.studios()),
-                                     api.kodi_type,
-                                     api.userrating(),
-                                     timing.unix_date_to_kodi(self.last_sync),
-                                     api.kodi_type,
-                                     kodi_id)
+            self.kodidb.update_album(
+                name,
+                musicbrainz_id,
+                artist_name,
+                genre,
+                premiere_date,
+                # TODO: as soon as Plex supports the original
+                # release date (Kodi: strOrigReleaseDate)
+                premiere_date,
+                compilation,
+                api.plot(),
+                api.list_to_string(api.studios()),
+                api.kodi_type,
+                api.userrating(),
+                last_scraped,
+                api.kodi_type,
+                date_added,
+                date_added,
+                date_modified,
+                kodi_id,
+            )
         # OR ADD THE ALBUM #####
         else:
             LOG.info("ADD album plex_id: %s - Name: %s", plex_id, name)
             kodi_id = self.kodidb.new_album_id()
-            self.kodidb.add_album(kodi_id,
-                                  name,
-                                  musicBrainzId,
-                                  api.artist_name(),
-                                  genre,
-                                  api.premiere_date(),
-                                  # TODO: as soon as Plex supports the original
-                                  # release date (Kodi: strOrigReleaseDate)
-                                  api.premiere_date(),
-                                  compilation,
-                                  api.plot(),
-                                  api.list_to_string(api.studios()),
-                                  api.kodi_type,
-                                  api.userrating(),
-                                  timing.unix_date_to_kodi(self.last_sync),
-                                  api.kodi_type)
-        self.kodidb.add_albumartist(artist_id, kodi_id, api.artist_name())
+            self.kodidb.add_album(
+                kodi_id,
+                name,
+                musicbrainz_id,
+                artist_name,
+                genre,
+                premiere_date,
+                # TODO: as soon as Plex supports the original
+                # release date (Kodi: strOrigReleaseDate)
+                premiere_date,
+                compilation,
+                api.plot(),
+                api.list_to_string(api.studios()),
+                api.kodi_type,
+                api.userrating(),
+                last_scraped,
+                api.kodi_type,
+                date_added,
+                date_added,
+                date_modified,
+            )
+        self.kodidb.add_albumartist(artist_id, kodi_id, artist_name)
         if app.SYNC.artwork:
             self.kodidb.modify_artwork(artworks,
                                        kodi_id,
@@ -385,23 +413,31 @@ class Song(MusicMixin, ItemBase):
             # No album found, create a single's album
             LOG.info('Creating singles album')
             parent_id = self.kodidb.new_album_id()
-            self.kodidb.add_album(kodi_id,
-                                  None,
-                                  None,
-                                  None,
-                                  genre,
-                                  api.premiere_date(),
-                                  # TODO: as soon as Plex supports the original
-                                  # release date (Kodi: strOrigReleaseDate)
-                                  api.premiere_date(),
-                                  None,
-                                  None,
-                                  None,
-                                  'single',
-                                  None,
-                                  None,
-                                  timing.unix_date_to_kodi(self.last_sync),
-                                  'single')
+            premiere_date: Optional[str] = api.premiere_date()
+            date_added: str
+            date_modified: str
+            date_added, date_modified = _album_dates(api)
+            self.kodidb.add_album(
+                parent_id,
+                None,
+                None,
+                None,
+                genre,
+                premiere_date,
+                # TODO: as soon as Plex supports the original
+                # release date (Kodi: strOrigReleaseDate)
+                premiere_date,
+                None,
+                None,
+                None,
+                'single',
+                None,
+                timing.unix_date_to_kodi(self.last_sync),
+                'single',
+                date_added,
+                date_added,
+                date_modified,
+            )
         else:
             album = self.plexdb.album(album_id)
             if not album:

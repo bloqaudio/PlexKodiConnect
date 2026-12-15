@@ -1,9 +1,10 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 from logging import getLogger
+from typing import Optional
 
 from . import common
-from .. import db, variables as v, app, timing
+from .. import db, variables as v, timing
 
 LOG = getLogger('PLEX.kodi_db.music')
 
@@ -159,90 +160,133 @@ class KodiMusicDB(common.KodiDBBase):
         return self.cursor.fetchone()[0] + 1
 
     @db.catch_operationalerrors
-    def add_album(self, *args):
+    def add_album(
+        self,
+        kodi_id: int,
+        name: Optional[str],
+        musicbrainz_id: Optional[str],
+        artist_disp: Optional[str],
+        genres: Optional[str],
+        release_date: Optional[str],
+        orig_release_date: Optional[str],
+        compilation: Optional[int],
+        review: Optional[str],
+        label: Optional[str],
+        album_type: Optional[str],
+        userrating: Optional[int],
+        last_scraped: Optional[str],
+        release_type: Optional[str],
+        date_added: Optional[str],
+        date_new: Optional[str],
+        date_modified: Optional[str],
+    ) -> None:
         """
-        strReleaseType: 'album' or 'single'
+        Add an album entry to the Kodi music database.
+
+        release_type: 'album' or 'single'
         """
-        if app.SYNC.artwork:
-            self.cursor.execute('''
-                INSERT INTO album(
-                    idAlbum,
-                    strAlbum,
-                    strMusicBrainzAlbumID,
-                    strArtistDisp,
-                    strGenres,
-                    strReleaseDate,
-                    strOrigReleaseDate,
-                    bCompilation,
-                    strReview,
-                    strLabel,
-                    strType,
-                    iUserrating,
-                    lastScraped,
-                    strReleaseType)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ''', (args))
-        else:
-            args = list(args)
-            del args[8]
-            self.cursor.execute('''
-                INSERT INTO album(
-                    idAlbum,
-                    strAlbum,
-                    strMusicBrainzAlbumID,
-                    strArtistDisp,
-                    strGenres,
-                    strReleaseDate,
-                    strOrigReleaseDate,
-                    bCompilation,
-                    strReview,
-                    strLabel,
-                    strType,
-                    iUserrating,
-                    lastScraped,
-                    strReleaseType)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ''', (args))
+        self.cursor.execute('''
+            INSERT INTO album(
+                idAlbum,
+                strAlbum,
+                strMusicBrainzAlbumID,
+                strArtistDisp,
+                strGenres,
+                strReleaseDate,
+                strOrigReleaseDate,
+                bCompilation,
+                strReview,
+                strLabel,
+                strType,
+                iUserrating,
+                lastScraped,
+                strReleaseType,
+                dateAdded,
+                dateNew,
+                dateModified)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            kodi_id,
+            name,
+            musicbrainz_id,
+            artist_disp,
+            genres,
+            release_date,
+            orig_release_date,
+            compilation,
+            review,
+            label,
+            album_type,
+            userrating,
+            last_scraped,
+            release_type,
+            date_added,
+            date_new,
+            date_modified,
+        ))
 
     @db.catch_operationalerrors
-    def update_album(self, *args):
-        if app.SYNC.artwork:
-            self.cursor.execute('''
-                UPDATE album
-                SET strAlbum = ?,
-                    strMusicBrainzAlbumID = ?,
-                    strArtistDisp = ?,
-                    strGenres = ?,
-                    strReleaseDate = ?,
-                    strOrigReleaseDate = ?,
-                    bCompilation = ?,
-                    strReview = ?,
-                    strLabel = ?,
-                    strType = ?,
-                    iUserrating = ?,
-                    lastScraped = ?,
-                    strReleaseType = ?
-                WHERE idAlbum = ?
-            ''', (args))
-        else:
-            args = list(args)
-            del args[7]
-            self.cursor.execute('''
-                UPDATE album
-                SET strAlbum = ?,
-                    strMusicBrainzAlbumID = ?,
-                    strArtistDisp = ?,
-                    strGenres = ?,
-                    strReleaseDate = ?,
-                    strOrigReleaseDate = ?,
-                    bCompilation = ?,
-                    strReview = ?,
-                    strLabel = ?,
-                    iUserrating = ?,
-                    lastScraped = ?,
-                    strReleaseType = ?
-                WHERE idAlbum = ?
-            ''', (args))
+    def update_album(
+        self,
+        name: Optional[str],
+        musicbrainz_id: Optional[str],
+        artist_disp: Optional[str],
+        genres: Optional[str],
+        release_date: Optional[str],
+        orig_release_date: Optional[str],
+        compilation: Optional[int],
+        review: Optional[str],
+        label: Optional[str],
+        album_type: Optional[str],
+        userrating: Optional[int],
+        last_scraped: Optional[str],
+        release_type: Optional[str],
+        date_added: Optional[str],
+        date_new: Optional[str],
+        date_modified: Optional[str],
+        kodi_id: int,
+    ) -> None:
+        """
+        Update an existing album entry in the Kodi music database.
+        """
+        self.cursor.execute('''
+            UPDATE album
+            SET strAlbum = ?,
+                strMusicBrainzAlbumID = ?,
+                strArtistDisp = ?,
+                strGenres = ?,
+                strReleaseDate = ?,
+                strOrigReleaseDate = ?,
+                bCompilation = ?,
+                strReview = ?,
+                strLabel = ?,
+                strType = ?,
+                iUserrating = ?,
+                lastScraped = ?,
+                strReleaseType = ?,
+                dateAdded = ?,
+                dateNew = ?,
+                dateModified = ?
+            WHERE idAlbum = ?
+        ''', (
+            name,
+            musicbrainz_id,
+            artist_disp,
+            genres,
+            release_date,
+            orig_release_date,
+            compilation,
+            review,
+            label,
+            album_type,
+            userrating,
+            last_scraped,
+            release_type,
+            date_added,
+            date_new,
+            date_modified,
+            kodi_id,
+        ))
 
     @db.catch_operationalerrors
     def add_albumartist(self, artist_id, kodi_id, artistname):
