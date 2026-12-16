@@ -8,6 +8,7 @@ from .common import plex_id_from_listitem
 from ..windows import contextmenu as dialog
 
 from ..plex_api import API
+from .. import auto_dj
 from .. import plex_functions as PF
 from .. import utils
 from .. import variables as v
@@ -27,7 +28,9 @@ OPTIONS = {
     'Transcode': utils.lang(30412),
     'PMS_Play': utils.lang(30415),  # Use PMS to start playback
     'Analyze': utils.lang(30418),
-    'Extras': utils.lang(30235)
+    'Extras': utils.lang(30235),
+    'StartAutoDJ': utils.lang(39731),
+    'StopAutoDJ': utils.lang(39732),
 }
 
 ###############################################################################
@@ -80,6 +83,11 @@ class ContextMenu(object):
         if self.kodi_type in v.KODI_VIDEOTYPES:
             options.append(OPTIONS['Transcode'])
             options.append(OPTIONS['Analyze'])
+        if self.kodi_type in (v.KODI_TYPE_SONG, v.KODI_TYPE_ALBUM):
+            if auto_dj.AUTO_DJ.session_active:
+                options.append(OPTIONS['StopAutoDJ'])
+            else:
+                options.append(OPTIONS['StartAutoDJ'])
 
         # Delete item, only if the Plex Home main user is logged in
         if (utils.window('plex_restricteduser') != 'true' and
@@ -115,6 +123,10 @@ class ContextMenu(object):
                 utils.dialog("notification", heading="{plex}", message=utils.lang(30418))
         elif selected == OPTIONS['Extras']:
             self._extras()
+        elif selected == OPTIONS['StartAutoDJ']:
+            auto_dj.AUTO_DJ.start_session(self.kodi_id, self.kodi_type)
+        elif selected == OPTIONS['StopAutoDJ']:
+            auto_dj.AUTO_DJ.stop_session()
 
         elif selected == OPTIONS['Addon']:
             xbmc.executebuiltin(

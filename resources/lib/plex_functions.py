@@ -1178,3 +1178,23 @@ def change_video_stream(plex_stream_id, part_id):
     url = '{server}/library/parts/%s' % part_id
     return DU().downloadUrl(utils.extend_url(url, arguments),
                             action_type='PUT')
+
+
+def get_sonically_similar_tracks(
+    plex_id: int,
+    limit: int = 50,
+    max_distance: float = 0.25,
+) -> object:
+    """
+    Query Plex Sonic Analysis for tracks sonically similar to plex_id.
+    Returns the PMS XML MediaContainer element or None on failure.
+    """
+    url: str = '{server}/library/metadata/%s/nearest' % plex_id
+    arguments: dict = {
+        'limit': limit,
+        'maxDistance': max_distance,
+    }
+    xml = DU().downloadUrl(utils.extend_url(url, arguments))
+    if xml in (None, 401):
+        return None
+    return xml

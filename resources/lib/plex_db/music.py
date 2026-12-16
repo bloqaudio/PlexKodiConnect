@@ -242,3 +242,13 @@ class Music(object):
         """
         self.cursor.execute('SELECT plex_id FROM track LIMIT 1')
         return self.cursor.fetchone() is not None
+
+    def random_songs(self, limit: int = 30) -> list:
+        """
+        Returns up to limit random synced songs as track dicts.
+        """
+        self.cursor.execute(
+            'SELECT * FROM track ORDER BY RANDOM() LIMIT ?',
+            (limit, ),
+        )
+        return [self.entry_to_track(row) for row in self.cursor.fetchall()]

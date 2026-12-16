@@ -17,6 +17,7 @@ from .downloadutils import DownloadUtils as DU
 from . import utils, timing, plex_functions as PF
 from . import json_rpc as js, playlist_func as PL
 from . import backgroundthread, app, variables as v
+from . import auto_dj
 from . import exceptions
 from . import upnext
 
@@ -380,6 +381,11 @@ class KodiMonitor(xbmc.Monitor):
             if upnext_integration:
                 task = SendUpNextSignal(item, status)
                 backgroundthread.BGThreader.addTask(task)
+        elif (
+            playerid == v.KODI_AUDIO_PLAYER_ID
+            and plex_type == v.PLEX_TYPE_SONG
+        ):
+            auto_dj.AUTO_DJ.on_track_started(plex_id, pos)
 
     def _on_av_change(self, data):
         """
@@ -423,6 +429,8 @@ def _playback_cleanup(ended=False):
         # Reset the player's status
         app.PLAYSTATE.player_states[playerid] = copy.deepcopy(app.PLAYSTATE.template)
     # As all playback has halted, reset the players that have been active
+    if v.KODI_AUDIO_PLAYER_ID in app.PLAYSTATE.active_players:
+        auto_dj.AUTO_DJ.on_playback_stopped()
     app.PLAYSTATE.active_players = set()
     app.PLAYSTATE.item = None
     utils.delete_temporary_subtitles()

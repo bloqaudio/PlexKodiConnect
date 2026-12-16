@@ -1739,3 +1739,43 @@ msgstr ""
 msgctxt "#39726"
 msgid "Enable transcoding using h265/HEVC codec (restart Kodi!)"
 msgstr ""
+
+# PKC Settings - Playback (Auto DJ)
+msgctxt "#39727"
+msgid "Enable Auto DJ (Sonic Analysis)"
+msgstr ""
+
+# PKC Settings - Playback (Auto DJ)
+msgctxt "#39728"
+msgid "Auto DJ: Upcoming tracks to keep queued"
+msgstr ""
+
+# PKC Settings - Playback (Auto DJ)
+msgctxt "#39729"
+msgid "Auto DJ: Maximum sonic distance (%)"
+msgstr ""
+
+# PKC Settings - Playback (Auto DJ)
+msgctxt "#39730"
+msgid "Auto DJ: Avoid repeating artist (tracks)"
+msgstr ""
+
+# Context menu option for songs/albums
+msgctxt "#39731"
+msgid "Start Auto DJ"
+msgstr ""
+
+# Context menu option for songs/albums
+msgctxt "#39732"
+msgid "Stop Auto DJ"
+msgstr ""
+
+# Notification when Auto DJ starts
+msgctxt "#39733"
+msgid "Auto DJ started"
+msgstr ""
+
+# Notification when Auto DJ stops
+msgctxt "#39734"
+msgid "Auto DJ stopped"
+msgstr ""
