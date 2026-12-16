@@ -924,6 +924,47 @@
                         <popup>false</popup>
                     </control>
                 </setting>
+                <setting id="enableAutoDJ" type="boolean" label="39727" help=""> <!-- Enable Auto DJ (Sonic Analysis) -->
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle" />
+                </setting>
+                <setting id="autoDJQueueSize" type="integer" label="39728" help=""> <!-- Auto DJ: Upcoming tracks to keep queued -->
+                    <level>0</level>
+                    <default>5</default>
+                    <constraints>
+                        <minimum>1</minimum>
+                        <step>1</step>
+                        <maximum>15</maximum>
+                    </constraints>
+                    <control type="slider" format="integer">
+                        <popup>false</popup>
+                    </control>
+                </setting>
+                <setting id="autoDJMaxDistance" type="integer" label="39729" help=""> <!-- Auto DJ: Maximum sonic distance (%) -->
+                    <level>0</level>
+                    <default>25</default>
+                    <constraints>
+                        <minimum>5</minimum>
+                        <step>5</step>
+                        <maximum>100</maximum>
+                    </constraints>
+                    <control type="slider" format="integer">
+                        <popup>false</popup>
+                    </control>
+                </setting>
+                <setting id="autoDJArtistCooldown" type="integer" label="39730" help=""> <!-- Auto DJ: Avoid repeating artist (tracks) -->
+                    <level>0</level>
+                    <default>4</default>
+                    <constraints>
+                        <minimum>0</minimum>
+                        <step>1</step>
+                        <maximum>20</maximum>
+                    </constraints>
+                    <control type="slider" format="integer">
+                        <popup>false</popup>
+                    </control>
+                </setting>
                 <setting id="enableSkipIntro" type="boolean" label="30525" help=""> <!-- Skip intro -->
                     <level>0</level>
                     <default>true</default>
