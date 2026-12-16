@@ -1,0 +1,92 @@
+name: Build Kodi Add-on Zip
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-zip:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Kodi installable zip
+        id: build
+        shell: bash
+        run: |
+          python3 - <<'EOF'
+          import os
+          import xml.etree.ElementTree as ET
+          import zipfile
+
+          root = ET.parse('addon.xml').getroot()
+          addon_id = root.attrib['id']
+          version = root.attrib['version']
+          short_sha = os.environ['GITHUB_SHA'][:8]
+
+          zip_name = f'{addon_id}-{version}+{short_sha}.zip'
+          latest_name = f'{addon_id}-latest.zip'
+
+          exclude_dirs = {'.git', '.github', '__pycache__'}
+          exclude_files = {'.gitignore', '.codacy.yaml', '.DS_Store'}
+          exclude_exts = {'.pyc', '.pyo'}
+
+          os.makedirs('dist', exist_ok=True)
+          zip_path = os.path.join('dist', zip_name)
+
+          with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+              for dirpath, dirnames, filenames in os.walk('.'):
+                  dirnames[:] = sorted(
+                      d for d in dirnames
+                      if d not in exclude_dirs and d != 'dist'
+                  )
+                  for filename in sorted(filenames):
+                      if filename in exclude_files:
+                          continue
+                      if os.path.splitext(filename)[1] in exclude_exts:
+                          continue
+                      full_path = os.path.join(dirpath, filename)
+                      rel_path = os.path.relpath(full_path, '.')
+                      arcname = os.path.join(addon_id, rel_path)
+                      zf.write(full_path, arcname)
+
+          latest_path = os.path.join('dist', latest_name)
+          with open(zip_path, 'rb') as src, open(latest_path, 'wb') as dst:
+              dst.write(src.read())
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
+              out.write(f'addon_id={addon_id}\n')
+              out.write(f'version={version}\n')
+              out.write(f'short_sha={short_sha}\n')
+              out.write(f'zip_name={zip_name}\n')
+              out.write(f'zip_path={zip_path}\n')
+              out.write(f'latest_path={latest_path}\n')
+          EOF
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.build.outputs.addon_id }}-${{ steps.build.outputs.version }}-${{ steps.build.outputs.short_sha }}
+          path: ${{ steps.build.outputs.zip_path }}
+
+      - name: Publish to rolling 'latest' GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release delete latest --yes --cleanup-tag
+          fi
+          gh release create latest \
+            "${{ steps.build.outputs.zip_path }}" \
+            "${{ steps.build.outputs.latest_path }}" \
+            --target "${{ github.sha }}" \
+            --title "Latest main build (${{ steps.build.outputs.version }}+${{ steps.build.outputs.short_sha }})" \
+            --notes "Automated Kodi add-on package built from \`main\` (\`${{ github.sha }}\`)." \
+            --prerelease
