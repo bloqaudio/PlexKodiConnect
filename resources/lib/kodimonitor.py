@@ -5,6 +5,7 @@ PKC Kodi Monitoring implementation
 """
 from logging import getLogger
 from json import loads
+from typing import Optional
 import copy
 
 import xbmc
@@ -18,6 +19,7 @@ from . import utils, timing, plex_functions as PF
 from . import json_rpc as js, playlist_func as PL
 from . import backgroundthread, app, variables as v
 from . import exceptions
+from . import playback
 from . import upnext
 
 LOG = getLogger('PLEX.kodimonitor')
@@ -205,6 +207,62 @@ class KodiMonitor(xbmc.Monitor):
                 json_item.get('type'),
                 json_item.get('file'))
 
+    def _maybe_play_cinema_trailers(
+        self,
+        playqueue: object,
+        plex_id: int,
+        plex_type: str,
+        path: Optional[str],
+        info: dict,
+    ) -> bool:
+        """
+        For direct-path movie playback, check whether Plex pre-rolls / cinema
+        trailers should run before the movie. Returns True if playback was
+        handed off to a pre-roll + movie playqueue.
+        """
+        if (
+            not app.SYNC.direct_paths
+            or plex_type != v.PLEX_TYPE_MOVIE
+            or not path
+            or path.startswith('plugin://')
+            or utils.settings('enableCinema') != 'true'
+            or playqueue.kodi_pl.size() > 1
+        ):
+            return False
+        time_dict: Optional[dict] = info.get('time')
+        time_ms: int = (
+            timing.kodi_time_to_millis(time_dict) if time_dict else 0
+        )
+        if time_ms > playback.IGNORE_SECONDS_AT_START * 1000:
+            LOG.debug('Movie is resuming (%sms) - skipping cinema trailers',
+                      time_ms)
+            return False
+        paused: bool = False
+        if utils.settings('askCinema') == 'true':
+            if info.get('speed', 0) != 0:
+                app.APP.player.pause()
+                paused = True
+            # "Play trailers?"
+            if not utils.yesno_dialog(utils.lang(29999), utils.lang(33016)):
+                if paused:
+                    app.APP.player.pause()
+                return False
+        xml = PF.init_plex_playqueue(plex_id, plex_type, None, trailers=True)
+        if (
+            xml in (None, 401)
+            or len(xml) <= 1
+            or xml[0].get('type') != v.PLEX_TYPE_CLIP
+        ):
+            LOG.debug('No cinema trailers/pre-rolls returned by PMS for %s',
+                      plex_id)
+            if paused:
+                app.APP.player.pause()
+            return False
+        LOG.info('Starting cinema trailers/pre-rolls for direct-path movie %s',
+                 plex_id)
+        playback.play_cinema_trailers(playqueue, xml)
+        return True
+
     def PlayBackStart(self, data):
         """
         Called whenever playback is started. Example data:
@@ -306,6 +364,10 @@ class KodiMonitor(xbmc.Monitor):
                 LOG.debug('No Plex id obtained - aborting playback report')
                 app.PLAYSTATE.player_states[playerid] = copy.deepcopy(app.PLAYSTATE.template)
                 return
+            if self._maybe_play_cinema_trailers(
+                playqueue, plex_id, plex_type, path, info
+            ):
+                return
             try:
                 item = PL.init_plex_playqueue(playqueue, plex_id=plex_id)
             except exceptions.PlaylistError:
@@ -327,7 +389,11 @@ class KodiMonitor(xbmc.Monitor):
             kodi_type = item.kodi_type
             plex_id = item.plex_id
             plex_type = item.plex_type
-            path = item.file
+            path = item.file or path
+            if not path:
+                _, _, path = self._json_item(playerid)
+            if path and not item.file:
+                item.file = path
             if playqueue.id:
                 container_key = '/playQueues/%s' % playqueue.id
             else:

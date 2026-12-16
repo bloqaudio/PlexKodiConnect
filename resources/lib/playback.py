@@ -545,6 +545,26 @@ def process_indirect(key, offset, resolve=True):
         thread.start()
 
 
+def play_cinema_trailers(playqueue: object, xml: object) -> None:
+    """
+    Stop current direct-path playback and start a Plex playqueue containing
+    pre-rolls / cinema trailers followed by the main movie.
+    """
+    app.APP.player.stop()
+    playqueue.clear()
+    PL.get_playlist_details_from_xml(playqueue, xml)
+    stack = _prep_playlist_stack(xml, resume=False)
+    _process_stack(playqueue, stack)
+    playqueue.pkc_edit = True
+    thread = Thread(
+        target=threaded_playback,
+        args=(playqueue.kodi_pl, 0, 0),
+    )
+    thread.daemon = True
+    LOG.debug('Starting cinema trailers playqueue for %s', playqueue)
+    thread.start()
+
+
 def play_xml(playqueue, xml, offset=None, start_plex_id=None):
     """
     Play all items contained in the xml passed in. Called by Plex Companion.
