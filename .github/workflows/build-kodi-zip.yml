@@ -89,4 +89,4 @@ jobs:
             --target "${{ github.sha }}" \
             --title "Latest main build (${{ steps.build.outputs.version }}+${{ steps.build.outputs.short_sha }})" \
             --notes "Automated Kodi add-on package built from \`main\` (\`${{ github.sha }}\`)." \
-            --prerelease
+            --latest
