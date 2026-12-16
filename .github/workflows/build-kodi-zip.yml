@@ -32,7 +32,6 @@ jobs:
           short_sha = os.environ['GITHUB_SHA'][:8]
 
           zip_name = f'{addon_id}-{version}+{short_sha}.zip'
-          latest_name = f'{addon_id}-latest.zip'
 
           exclude_dirs = {'.git', '.github', '__pycache__'}
           exclude_files = {'.gitignore', '.codacy.yaml', '.DS_Store'}
@@ -57,17 +56,12 @@ jobs:
                       arcname = os.path.join(addon_id, rel_path)
                       zf.write(full_path, arcname)
 
-          latest_path = os.path.join('dist', latest_name)
-          with open(zip_path, 'rb') as src, open(latest_path, 'wb') as dst:
-              dst.write(src.read())
-
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
               out.write(f'addon_id={addon_id}\n')
               out.write(f'version={version}\n')
               out.write(f'short_sha={short_sha}\n')
               out.write(f'zip_name={zip_name}\n')
               out.write(f'zip_path={zip_path}\n')
-              out.write(f'latest_path={latest_path}\n')
           EOF
 
       - name: Upload workflow artifact
@@ -85,7 +79,6 @@ jobs:
           fi
           gh release create latest \
             "${{ steps.build.outputs.zip_path }}" \
-            "${{ steps.build.outputs.latest_path }}" \
             --target "${{ github.sha }}" \
             --title "Latest main build (${{ steps.build.outputs.version }}+${{ steps.build.outputs.short_sha }})" \
             --notes "Automated Kodi add-on package built from \`main\` (\`${{ github.sha }}\`)." \
